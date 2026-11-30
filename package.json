@@ -1,0 +1,16 @@
+{
+  "name": "chibi-tactician-fps",
+  "version": "1.0.0",
+  "description": "Online chunk-streaming 3D FPS where a tiny cute anime tactician sits on any gun you choose and fights staggered NPC waves with you!",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run_tests.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  }
+}

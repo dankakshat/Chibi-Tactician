@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chibi Tactician FPS — Chunk World Co-op</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Active FPS HUD -->
+  <div id="hud" class="hidden">
+    <div id="damage-vignette"></div>
+    <div id="sniper-scope" class="hidden"></div>
+
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bot"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <div id="hitmarker">
+      <div class="hm-arm hm-1"></div>
+      <div class="hm-arm hm-2"></div>
+      <div class="hm-arm hm-3"></div>
+      <div class="hm-arm hm-4"></div>
+    </div>
+
+    <div id="radar-panel">
+      <canvas id="minimap" width="182" height="182"></canvas>
+      <div id="chunk-telemetry">
+        <div>Chunk: <strong id="chunk-coords">(0, 0)</strong> • Loaded: <strong id="chunk-count">0</strong></div>
+        <div>Zone: <strong id="chunk-district">Mirage Sun Courtyard</strong></div>
+        <div>Room: <strong id="hud-room">-</strong></div>
+      </div>
+    </div>
+
+    <div id="wave-banner">
+      <span>WAVE <strong class="pill-accent" id="hud-wave">1</strong></span>
+      <span>•</span>
+      <span>ENEMIES <strong id="hud-wave-progress">0 / 8</strong></span>
+      <span>•</span>
+      <span>ALIVE <strong class="pill-accent" id="hud-alive">0</strong></span>
+      <span>•</span>
+      <span>SCORE <strong id="hud-score">0</strong></span>
+    </div>
+    <div id="wave-toast">WAVE 1</div>
+
+    <div id="right-feed">
+      <div class="feed-card" id="players-card">
+        <div style="color:#ff9ec9;font-weight:700;margin-bottom:4px;">SQUAD ONLINE</div>
+        <div id="players-list"></div>
+      </div>
+      <div id="killfeed"></div>
+    </div>
+
+    <div id="chibi-caption">Yaa!! ★</div>
+
+    <div id="chat-log"></div>
+    <div id="chat-input-wrap" class="hidden">
+      <input id="chat-input" type="text" maxlength="100" placeholder="Type message and press Enter..." />
+    </div>
+
+    <div id="vitals-panel">
+      <div class="hp-row">
+        <span style="font-size:12px;color:#cbd5e1;font-weight:700;">HP</span>
+        <span id="hp-num">100</span>
+      </div>
+      <div class="hp-bar-bg"><div id="hp-bar-fill"></div></div>
+      <div id="controls-hint">
+        WASD Move • Space Jump • Shift Sprint • Ctrl Crouch<br/>
+        LMB Shoot • RMB Aim • R Reload • 1-5 Guns • M Voice
+      </div>
+    </div>
+
+    <div id="weapon-panel">
+      <div class="ammo-box">
+        <div id="weapon-name">AK-47 Sakura</div>
+        <div id="ammo-display">30 / ∞</div>
+        <div id="reload-status" class="hidden">Reloading...</div>
+      </div>
+      <div id="weapon-dock"></div>
+    </div>
+  </div>
+
+  <div id="click-to-lock" class="hidden">Click anywhere to lock mouse &amp; play • ESC for Menu</div>
+
+  <!-- Lobby Overlay -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <img class="lobby-mascot" src="/assets/chibi/point.png" alt="Chibi Tactician" />
+        <div>
+          <h1>Chibi Tactician FPS</h1>
+          <p>A tiny adorable tactician rides on whichever gun you choose! Roam a massive chunk-streaming 4km desert citadel, fight staggered NPC squads across districts, or co-op online.</p>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="panel-box">
+          <h3>Deploy Loadout &amp; Join</h3>
+          <label for="player-name">Your Callsign</label>
+          <input id="player-name" type="text" maxlength="18" value="Tactician" />
+
+          <label>Select Gun (Chibi Rides On Any Gun!)</label>
+          <div class="gun-picker" id="lobby-gun-picker"></div>
+
+          <label for="room-code">Room Code (Share with friends for Online Co-op)</label>
+          <input id="room-code" type="text" maxlength="18" value="COURTYARD-1" />
+
+          <div class="btn-row">
+            <button id="btn-play-public" class="btn btn-primary">Deploy Online</button>
+            <button id="btn-play-solo" class="btn btn-secondary">Solo Survival</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="panel-box">
+            <h3>Active Online Rooms</h3>
+            <div class="list-scroll" id="rooms-list">
+              <div class="room-row"><span>Loading rooms...</span></div>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h3>Online High Scores</h3>
+            <div class="list-scroll" id="leaderboard-list">
+              <div class="lb-row"><span>Loading scores...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weapon Wheel / Quick Loadout (B or Tab) -->
+  <div id="arsenal-overlay" class="overlay hidden">
+    <div class="pause-card" style="width:min(540px,94vw);">
+      <h2>Select Weapon — She Sits On Whatever You Pick!</h2>
+      <div class="gun-picker" id="arsenal-gun-picker"></div>
+      <button id="btn-close-arsenal" class="btn btn-primary" style="width:100%;">Resume Combat</button>
+    </div>
+  </div>
+
+  <!-- Pause / Settings Menu -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="pause-card">
+      <h2>Paused</h2>
+      <div class="controls-list">
+        <strong>WASD</strong> Move • <strong>Shift</strong> Sprint • <strong>Ctrl/C</strong> Crouch • <strong>Space</strong> Jump<br/>
+        <strong>Left Click</strong> Shoot • <strong>Right Click</strong> Aim / Scope • <strong>R</strong> Reload<br/>
+        <strong>1-5 / Scroll</strong> Switch Weapon • <strong>B</strong> Arsenal • <strong>T</strong> Chat • <strong>M</strong> Mute Voice
+      </div>
+      <label for="sens-slider">Mouse Sensitivity: <span id="sens-val">1.0</span></label>
+      <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      <div class="btn-row" style="margin-top:10px;">
+        <button id="btn-resume" class="btn btn-primary">Resume Game</button>
+        <button id="btn-submit-score" class="btn btn-secondary">Save Score &amp; Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/game.js"></script>
+</body>
+</html>
